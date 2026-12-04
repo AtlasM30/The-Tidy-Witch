@@ -174,13 +174,6 @@ def build_scene(here):
         sx=0.52, sy=0.52, sz=0.52
     )
 
-    add_model(
-        models, here, "moon_garland.obj",
-        4.02, 0.95, -1.25,
-        ry=90.0,
-        sx=0.82, sy=0.82, sz=0.82
-    )
-
     # =========================================
     # ÁREA DE ALQUIMIA - ESQUERDA
     # =========================================
@@ -216,6 +209,15 @@ def build_scene(here):
         sx=0.80, sy=0.80, sz=0.80
     )
 
+
+    # lanterna pendurada no teto, acima da cama, para iluminá-la. A corrente
+    # (topo em y = 1.62 local) termina no teto (y = 3.30): 3.32 - 1.62 * 0.9.
+    # A chama (material "flame") vira uma luz pontual, como as velas.
+    add_model(
+        models, here, "lantern.obj",
+        2.75, 1.86, -1.60,
+        sx=0.90, sy=0.90, sz=0.90
+    )
 
     # =========================================
     # CENTRO DO QUARTO
