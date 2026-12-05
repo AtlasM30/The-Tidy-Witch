@@ -42,7 +42,7 @@ A cena agora usa o **modelo de Phong por fragmento** (`shaders/fragmentShader.gl
 - `shaders/vertexShader.glsl` / `fragmentShader.glsl`: agora calculam Phong.
 - `model_loader.py`: gera **normais por face**, lê/infere propriedades especulares (ks, brilho) e marca materiais emissivos.
 - `model.py`: VBO com 12 floats por vértice (posição, cor, normal, material).
-- `wand_hud.py`: halo na ponta da varinha, `tip_ndc()` e `glow_energy()`.
+- `wand_hud.py`: a varinha agora é o modelo `models/magic_wand.obj` (mesmo shader/iluminação do quarto, presa à câmera); guarda a animação, `tip_ndc()` (ponta projetada do modelo) e o halo 2D do cristal.
 - `main.py`: cria o `LightingSystem`, envia as luzes ao shader.
 
 ### Ajustes rápidos (topo de `lighting.py`)

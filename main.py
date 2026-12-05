@@ -127,6 +127,7 @@ def init():
         0.1,
         100.0
     )
+    wand.set_projection(projection)
 
 
 # Processando teclado
@@ -297,7 +298,13 @@ def render():
             glUniform3f(highlightLoc, 1.50, 1.12, 1.65)
         model.draw()
 
-    # Desenha a varinha em primeiro plano usando o shader e VAO próprios.
+    # Varinha: modelo OBJ preso a camera, com o mesmo shader e iluminacao.
+    wand.set_projection(projection)
+    show_wand = game.equipped == 'wand' and not game.broom.active
+    if show_wand:
+        wand.draw_model(view, modelLoc, highlightLoc)
+
+    # Brilho 2D da ponta da varinha / HUD da vassoura.
     glUseProgram(0)
     if not game.broom.active:
         if game.equipped == 'wand':
@@ -405,6 +412,7 @@ def main():
         if width > 0 and height > 0:
             glViewport(0, 0, width, height)
             projection = glm.perspective(glm.radians(60.0), width / height, 0.1, 100.0)
+            wand.set_projection(projection)
             render()
 
         glfw.swap_buffers(window)
