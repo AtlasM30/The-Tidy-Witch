@@ -12,6 +12,7 @@ from game_state import GameState
 from wand_hud import WandHUD
 from broom_hud import BroomHUD
 from caption_hud import CaptionHUD
+from crosshair_hud import CrosshairHUD
 from lighting import LightingSystem
 
 # Variáveis globais
@@ -22,6 +23,7 @@ game = None
 wand = None
 broom_hud = None
 caption_hud = None
+crosshair_hud = None
 lighting = None
 
 # Matriz de projeção
@@ -44,7 +46,7 @@ mouseCaptured = True
 # Configurações iniciais
 def init():
 
-    global shaderId, camera, models, projection, game, wand, broom_hud, caption_hud, lighting
+    global shaderId, camera, models, projection, game, wand, broom_hud, caption_hud, crosshair_hud, lighting
     global modelLoc, viewLoc, projectionLoc, highlightLoc
 
     # Configurações OpenGL
@@ -112,6 +114,7 @@ def init():
     wand = WandHUD()
     broom_hud = BroomHUD(game.broom)
     caption_hud = CaptionHUD()
+    crosshair_hud = CrosshairHUD()
 
     # Luzes: chamas das velas (detectadas nos modelos) + ponta da varinha
     lighting = LightingSystem(models, here)
@@ -306,6 +309,10 @@ def render():
     _, _, vp_w, vp_h = glGetIntegerv(GL_VIEWPORT)
     caption_hud.draw(game.caption_text, game.caption_alpha(), vp_w, vp_h)
 
+    # Mira no centro da tela (oculta na tela de personalizacao da vassoura).
+    if not game.broom.active:
+        crosshair_hud.draw(vp_w, vp_h, aimed=game.aimed is not None)
+
 
 # Função principal
 def main():
@@ -409,6 +416,7 @@ def main():
     wand.destroy()
     broom_hud.destroy()
     caption_hud.destroy()
+    crosshair_hud.destroy()
     lighting.destroy()
     glDeleteProgram(shaderId)
 
