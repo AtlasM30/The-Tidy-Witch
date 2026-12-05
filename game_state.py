@@ -20,14 +20,42 @@ class GameState:
         self.unlocked_accessories = set()
         self.collected_accessories = 0
         self.organized = 0
-        self.used_slots = {key: 0 for key in ("livro", "pocao", "pergaminho", "cristal")}
+        self.used_slots = {key: 0 for key in ("livro", "pocao", "pergaminho", "cristal", "quadro")}
         self.elapsed = 0.0
+        # Legenda breve na tela (ex.: ao pegar/clicar no quadro).
+        self.caption_text = ''
+        self.caption_time = 0.0
         self._held_offset = glm.vec3(0.0)
         self.cleaning = CleaningSystem([m for m in models if getattr(m, "interaction_kind", None) == "dirt"])
         self.broom = BroomCustomization(models, camera)
 
+    CAPTION_SECONDS = 3.2
+    CAPTION_FADE_IN = 0.15
+    CAPTION_FADE_OUT = 0.45
+
+    def show_caption(self, text, seconds=None):
+        """Mostra uma legenda por alguns segundos (reinicia se ja visivel)."""
+        self.caption_text = text
+        self.caption_time = seconds or self.CAPTION_SECONDS
+
+    def caption_alpha(self):
+        """Opacidade 0..1 da legenda atual, com fade de entrada e saida."""
+        if self.caption_time <= 0.0 or not self.caption_text:
+            return 0.0
+        shown = self.CAPTION_SECONDS - self.caption_time
+        fade_in = min(1.0, max(0.0, shown / self.CAPTION_FADE_IN))
+        fade_out = min(1.0, self.caption_time / self.CAPTION_FADE_OUT)
+        return min(fade_in, fade_out)
+
+    def _face_camera(self, item):
+        """Gira o item (so em Y, em pe) para a frente dele olhar o jogador."""
+        front = self.camera.front
+        item.setRotation(0.0, math.degrees(math.atan2(-front.x, -front.z)), 0.0)
+
     def update(self, dt):
         self.elapsed += min(dt, 0.1)
+        if self.caption_time > 0.0:
+            self.caption_time = max(0.0, self.caption_time - min(dt, 0.1))
         if self.broom.active:
             self.aimed = None
             return
@@ -48,6 +76,12 @@ class GameState:
                 t = model.reveal_elapsed / 0.65
                 model.position.y = model.reveal_ground_y + .18 * math.sin(math.pi*t)
         if self.held is not None:
+            if getattr(self.held, 'faces_camera', False):
+                # Quadro: acompanha o olhar do jogador; o centro da caixa muda
+                # com a rotacao, entao o deslocamento e recalculado.
+                self._face_camera(self.held)
+                bounds = world_aabb(self.held)
+                self._held_offset = (bounds[0] + bounds[1]) * 0.5 - self.held.position
             # A caixa do item e centralizada no ponto magico na frente da camera.
             target = (self.camera.position + self.camera.front * 1.45
                       + glm.vec3(0.0, -0.28 + 0.045*math.sin(self.elapsed*3.2), 0.0))
@@ -91,6 +125,11 @@ class GameState:
                 self.message = 'Nenhum item ao alcance. Para limpar, equipe a vassoura (2).'
                 return
             item = self.aimed
+            if getattr(item, 'organized', False) and getattr(item, 'caption', None):
+                # Quadro ja pendurado: clicar mostra a legenda de novo.
+                self.show_caption(item.caption)
+                self.message = f'{item.display_name}: olhe o quadro.'
+                return
             if item.interaction_kind == 'accessory':
                 item.collected = True
                 self.unlocked_accessories.add(item.accessory_type)
@@ -99,6 +138,10 @@ class GameState:
                 self.aimed = None
                 return
             self.held = item
+            if getattr(item, 'faces_camera', False):
+                self._face_camera(item)
+            if getattr(item, 'caption', None):
+                self.show_caption(item.caption)
             # Offset do centro da caixa em relacao a origem do OBJ.
             bounds = world_aabb(item)
             center = (bounds[0] + bounds[1]) * 0.5
@@ -108,6 +151,7 @@ class GameState:
                 'pocao': 'bancada de alquimia',
                 'pergaminho': 'escrivaninha',
                 'cristal': 'cesto no corredor central, perto do tapete',
+                'quadro': 'tabua na parede leste, acima da cama',
             }.get(item.item_type, 'destino correto')
             self.message = f'{item.display_name} levitando! Leve ate {target_name} e pressione E.'
             return
@@ -150,7 +194,12 @@ class GameState:
         if not self.camera.canMoveTo(hit.x, hit.z):
             self.message = 'Nao e possivel soltar o item nesse local.'
             return
-        self.held.setPosition(hit.x, hit.y + 0.03, hit.z)
+        if getattr(self.held, 'faces_camera', False):
+            # Quadro solto volta a ficar deitado no chao, foto para cima.
+            self.held.setRotation(-90.0, 0.0, 0.0)
+            self.held.setPosition(hit.x, hit.y + 0.03, hit.z + 0.31)
+        else:
+            self.held.setPosition(hit.x, hit.y + 0.03, hit.z)
         self.held = None
         self.aimed = None
         self.message = 'Item solto. Aponte e pressione E para pega-lo novamente.'
@@ -173,6 +222,9 @@ class GameState:
         if self.cleaning.aimed is not None:
             return f'[SUJEIRA MAGICA] E/clique: limpar com VASSOURA | {progress}'
         if self.aimed:
-            action = 'coletar' if self.aimed.interaction_kind == 'accessory' else 'levitar'
+            if getattr(self.aimed, 'organized', False) and getattr(self.aimed, 'caption', None):
+                action = 'ver legenda'
+            else:
+                action = 'coletar' if self.aimed.interaction_kind == 'accessory' else 'levitar'
             return f'[{self.aimed.display_name}] E/clique: {action} | {progress}'
         return f'[{self.equipped.upper()}] {self.message} | 1 varinha / 2 vassoura | {progress}'

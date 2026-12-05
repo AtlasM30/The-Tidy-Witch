@@ -53,7 +53,11 @@ def aim_at(models, camera, held=None, max_distance=3.5):
     """
     candidates = []
     for model in models:
-        if model is held or getattr(model, 'organized', False) or getattr(model, 'collected', False):
+        if model is held or getattr(model, 'collected', False):
+            continue
+        # Itens ja organizados saem da selecao, exceto os que tem legenda
+        # (o quadro pendurado pode ser clicado para rever a legenda).
+        if getattr(model, 'organized', False) and not getattr(model, 'caption', None):
             continue
         if not getattr(model, 'revealed', True):
             continue

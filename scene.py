@@ -1,6 +1,10 @@
 import os
 from model import Model
 
+# Quadro escondido: arquivo do modelo e legenda exibida ao pegar/clicar nele.
+FRAME_FILE = "photo_frame.obj"
+FRAME_CAPTION = "Eu gosto desse cara, O Bruxo"
+
 
 def add_model(models, here, filename,
               x, y, z,
@@ -219,6 +223,16 @@ def build_scene(here):
         sx=0.90, sy=0.90, sz=0.90
     )
 
+    # Tabua na parede leste (superficie interna em x = 4.38), acima da cama:
+    # e o destino do quadro escondido. O quadro fica 0.02 a frente dela.
+    add_model(
+        models, here, "wall_board.obj",
+        4.38, 1.28, -1.60,
+        ry=-90.0,
+        destination_type="quadro", display_name="Tabua de parede",
+        slot_position=(4.36, 1.30, -1.60)
+    )
+
     # =========================================
     # CENTRO DO QUARTO
     # =========================================
@@ -277,7 +291,7 @@ def build_scene(here):
     # Cada mancha e uma instancia independente. O volume comeca logo
     # acima do piso (y=0), e afunda por transformacoes GLM ao ser limpo.
     # Distribuicao em areas livres para nao esconder manchas sob moveis.
-    # (x, z, escala_x, escala_z) — 19 manchas com itens associados por indice.
+    # (x, z, escala_x, escala_z) — 20 manchas com itens associados por indice.
     # Cama: X 1.71..3.79, Z -2.99..-0.22 (limites aproximados).
     # Concentramos a sujeira do lado oposto; todas as manchas ficam em X <= 0.85.
     # Evitar mover sem verificar o espaco livre nos arredores dos moveis.
@@ -301,6 +315,7 @@ def build_scene(here):
         (-1.10,  2.73, 0.47, 0.46),  # Ponto 17
         (-2.65,  3.45, 0.45, 0.45),  # Ponto 18
         (-0.60,  3.41, 0.46, 0.43),  # Ponto 19
+        ( 0.40,  2.60, 0.47, 0.46),  # Ponto 20 (esconde o quadro)
     ]
     dirt_patches = []
     for index, (x, z, sx, sz) in enumerate(dirt_locations, start=1):
@@ -322,7 +337,7 @@ def build_scene(here):
         dirt.dirt_scale_z = sz
         dirt_patches.append(dirt)
 
-    # Itens escondidos: 10 objetos organizaveis e 9 acessorios.
+    # Itens escondidos: 11 objetos organizaveis (inclui o quadro) e 9 acessorios.
     # Os OBJ sao carregados normalmente, mas o renderizador nao desenha
     # nenhum deles ate a mancha associada terminar a animacao.
     hidden_items = [
@@ -345,28 +360,43 @@ def build_scene(here):
         ("book.obj", "livro", "Manual de alquimia", 0.56, "item"),
         ("potion_bottle.obj", "pocao", "Essencia encantada", 0.53, "item"),
         ("scroll_set.obj", "pergaminho", "Mapa magico", 0.34, "item"),
+        (FRAME_FILE, "quadro", "Quadro misterioso", 1.0, "item"),
     ]
     for patch, (filename, kind, name, size, interaction_kind) in zip(dirt_patches, hidden_items):
-        # Ajusta o deslocamento vertical segundo os limites reais do OBJ,
-        # evitando que a geometria nasca abaixo do piso.
+        is_frame = filename == FRAME_FILE
+        # O quadro usa a foto como textura apenas no material "photo".
+        texture = dict(
+            texture_path=os.path.join(here, "models", "o_bruxo.png"),
+            texture_materials={"photo"},
+        ) if is_frame else {}
         obj = add_model(
             models, here, filename, patch.dirt_x, 0.0, patch.dirt_z,
             sx=size, sy=size, sz=size,
             item_type=kind if interaction_kind == "item" else None,
             display_name=name,
+            **texture
         )
         obj.interaction_kind = interaction_kind
         obj.accessory_type = kind if interaction_kind == "accessory" else None
         obj.revealed = False
         obj.collected = False
         obj.reveal_elapsed = 0.0
+        if is_frame:
+            # Deitado no chao, com a foto para cima, centrado na mancha
+            # (o OBJ tem a origem na base e 0.62 de altura).
+            obj.caption = FRAME_CAPTION
+            obj.faces_camera = True      # em levitacao, gira a foto para o jogador
+            obj.setRotation(-90.0, 0.0, 0.0)
+            obj.setPosition(patch.dirt_x, 0.055, patch.dirt_z + 0.31)
+            bottom_y = 0.0
+        else:
+            # Mantem o menor Y no nivel do chao (y=0.055).
+            bottom_y = min(v.y for v in obj.vertices) * size
+            obj.setPosition(patch.dirt_x, 0.055 - bottom_y, patch.dirt_z)
         obj.reveal_position = (patch.dirt_x, 0.0, patch.dirt_z)
-        # Mantem o menor Y no nivel do chao (y=0.055).
-        bottom_y = min(v.y for v in obj.vertices) * size
-        obj.setPosition(patch.dirt_x, 0.055 - bottom_y, patch.dirt_z)
         obj.reveal_ground_y = obj.position.y
         # Os slots recebem a altura da BASE do objeto, nunca a origem do OBJ.
-        obj.slot_floor_offset = min(v.y for v in obj.vertices) * size
+        obj.slot_floor_offset = bottom_y
         patch.hidden_item = obj
 
     return models

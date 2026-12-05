@@ -51,3 +51,10 @@ A cena agora usa o **modelo de Phong por fragmento** (`shaders/fragmentShader.gl
 - `WAND_INTENSITY`, `WAND_COLOR`, `WAND_LIGHT_DISTANCE`: luz da varinha.
 - Brilho especular por material: tabela `_SPECULAR_HINTS` em `model_loader.py`.
 - Adicionar mais velas na cena: basta um modelo com material `flame` (máx. 8 luzes no total).
+
+## Quadro escondido ("O Bruxo")
+- A 20ª mancha de sujeira (ponto 20, perto do cesto) esconde `photo_frame.obj`, um quadro com a foto `models/o_bruxo.png` (textura só no material `photo`).
+- Varra a mancha com a vassoura, pegue o quadro com a varinha (E/clique): aparece a legenda **"Eu gosto desse cara, O Bruxo"** por ~3 s.
+- Leve-o até a tábua `wall_board.obj` na parede leste, acima da cama, e pressione E para pendurar. Clicar no quadro pendurado mostra a legenda de novo.
+- `caption_hud.py`: legenda na tela (texto desenhado com Pillow). `GameState.show_caption(texto)` serve para qualquer outra legenda.
+- Texto da legenda e posição: `FRAME_CAPTION` no topo de `scene.py`; slot do quadro: `SLOTS["quadro"]` em `organization_slots.py`.

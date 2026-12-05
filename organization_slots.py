@@ -24,6 +24,12 @@ SLOTS = {
         (-2.66, 0.686, -2.70, 0.0),
         (-2.03, 0.686, -2.70, 0.0),
     ],
+    # Quadro pendurado na tabua da parede leste (superficie em x = 4.36):
+    # (x, altura da base do quadro, z, rotacao em Y). Gira -90 graus para a
+    # foto ficar voltada para dentro do quarto.
+    "quadro": [
+        (4.36, 1.30, -1.60, -90.0),
+    ],
     "cristal": [
         # No topo do cesto (superficie em y ~= 0.302): os dois cristais
         # ficam separados e acima da superficie solida, sem sumir dentro dele.

@@ -11,6 +11,7 @@ from scene import build_scene
 from game_state import GameState
 from wand_hud import WandHUD
 from broom_hud import BroomHUD
+from caption_hud import CaptionHUD
 from lighting import LightingSystem
 
 # Variáveis globais
@@ -20,6 +21,7 @@ models = []
 game = None
 wand = None
 broom_hud = None
+caption_hud = None
 lighting = None
 
 # Matriz de projeção
@@ -42,7 +44,7 @@ mouseCaptured = True
 # Configurações iniciais
 def init():
 
-    global shaderId, camera, models, projection, game, wand, broom_hud, lighting
+    global shaderId, camera, models, projection, game, wand, broom_hud, caption_hud, lighting
     global modelLoc, viewLoc, projectionLoc, highlightLoc
 
     # Configurações OpenGL
@@ -109,6 +111,7 @@ def init():
     game = GameState(models, camera)
     wand = WandHUD()
     broom_hud = BroomHUD(game.broom)
+    caption_hud = CaptionHUD()
 
     # Luzes: chamas das velas (detectadas nos modelos) + ponta da varinha
     lighting = LightingSystem(models, here)
@@ -299,6 +302,10 @@ def render():
         else:
             broom_hud.draw()
 
+    # Legenda breve (ex.: ao pegar/clicar no quadro).
+    _, _, vp_w, vp_h = glGetIntegerv(GL_VIEWPORT)
+    caption_hud.draw(game.caption_text, game.caption_alpha(), vp_w, vp_h)
+
 
 # Função principal
 def main():
@@ -401,6 +408,7 @@ def main():
 
     wand.destroy()
     broom_hud.destroy()
+    caption_hud.destroy()
     lighting.destroy()
     glDeleteProgram(shaderId)
 
