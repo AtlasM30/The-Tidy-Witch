@@ -54,11 +54,19 @@ def _load_font(size):
         return ImageFont.load_default()
 
 
-def _render_caption(text, font_size=34):
+def _render_caption(text, font_size=34, align="center"):
+    """Caixa escura arredondada com o texto (aceita varias linhas com \n)."""
     font = _load_font(font_size)
+    lines = text.split("\n")
     probe = ImageDraw.Draw(Image.new("RGBA", (1, 1)))
-    left, top, right, bottom = probe.textbbox((0, 0), text, font=font)
-    text_w, text_h = right - left, bottom - top
+    ascent, descent = font.getmetrics()
+    line_h = ascent + descent + 4
+    widths = []
+    for line in lines:
+        left, _, right, _ = probe.textbbox((0, 0), line, font=font)
+        widths.append((left, right - left))
+    text_w = max(w for _, w in widths)
+    text_h = line_h * len(lines) - 4
     pad_x, pad_y = 30, 18
     width, height = text_w + 2 * pad_x, text_h + 2 * pad_y
     image = Image.new("RGBA", (width, height), (0, 0, 0, 0))
@@ -66,13 +74,20 @@ def _render_caption(text, font_size=34):
     draw.rounded_rectangle((0, 0, width - 1, height - 1), radius=18,
                            fill=(18, 10, 28, 205),
                            outline=(214, 158, 74, 255), width=2)
-    draw.text((pad_x - left, pad_y - top), text, font=font,
-              fill=(255, 244, 214, 255))
+    for i, line in enumerate(lines):
+        left, w = widths[i]
+        x = pad_x + ((text_w - w) // 2 if align == "center" else 0)
+        draw.text((x - left, pad_y + i * line_h), line, font=font,
+                  fill=(255, 244, 214, 255))
     return image
 
 
 class CaptionHUD:
-    def __init__(self):
+    def __init__(self, font_size=34, align="center", anchor="bottom"):
+        """anchor: "bottom" (centrada no terco inferior) ou "topleft" (contador)."""
+        self.font_size = font_size
+        self.align = align
+        self.anchor = anchor
         self.program = gls.compileProgram(
             gls.compileShader(_VERTEX, GL_VERTEX_SHADER),
             gls.compileShader(_FRAGMENT, GL_FRAGMENT_SHADER),
@@ -95,7 +110,7 @@ class CaptionHUD:
         self.size = (1, 1)
 
     def _set_text(self, text):
-        image = _render_caption(text)
+        image = _render_caption(text, self.font_size, self.align)
         self.size = image.size
         data = image.tobytes()          # linha 0 = topo da imagem
         if self.texture is None:
@@ -121,7 +136,12 @@ class CaptionHUD:
         # Tamanho em pixels -> NDC; centrada, no terco inferior da tela.
         half_w = self.size[0] / screen_w
         half_h = self.size[1] / screen_h
-        cx, cy = 0.0, -0.58
+        if self.anchor == "topleft":
+            margin = 18.0                    # pixels ate a borda da janela
+            cx = -1.0 + 2.0 * margin / screen_w + half_w
+            cy = 1.0 - 2.0 * margin / screen_h - half_h
+        else:
+            cx, cy = 0.0, -0.58
         x0, x1, y0, y1 = cx - half_w, cx + half_w, cy - half_h, cy + half_h
         quad = np.array([
             x0, y0, 0.0, 1.0,   x1, y0, 1.0, 1.0,   x1, y1, 1.0, 0.0,
