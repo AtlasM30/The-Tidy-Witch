@@ -300,9 +300,11 @@ def render():
 
     # Varinha: modelo OBJ preso a camera, com o mesmo shader e iluminacao.
     wand.set_projection(projection)
-    show_wand = game.equipped == 'wand' and not game.broom.active
-    if show_wand:
-        wand.draw_model(view, modelLoc, highlightLoc)
+    if not game.broom.active:
+        if game.equipped == 'wand':
+            wand.draw_model(view, modelLoc, highlightLoc)
+        else:
+            broom_hud.draw_model(view, modelLoc, highlightLoc)
 
     # Brilho 2D da ponta da varinha / HUD da vassoura.
     glUseProgram(0)
