@@ -4,7 +4,6 @@ import glm
 import numpy as np
 from OpenGL.GL import *
 
-
 MAX_LIGHTS = 8   # precisa ser igual ao MAX_LIGHTS do fragmentShader.glsl
 
 # Luz ambiente global (leve tom azulado de luar). Aumente se achar escuro.
@@ -23,7 +22,6 @@ WAND_ATTENUATION = (1.0, 0.35, 0.44)     # alcance de ~13 unidades
 WAND_CAST_BOOST = 0.6                    # clarão ao lançar feitiço (antes 1.2)
 WAND_LIGHT_DISTANCE = 0.55               # à frente da câmera, em direção à ponta
 
-
 def ndc_to_world_direction(ndc_x, ndc_y, view, projection):
     """Direção (no mundo) do raio que sai da câmera e passa pelo ponto NDC."""
     p = glm.inverse(projection) * glm.vec4(ndc_x, ndc_y, -1.0, 1.0)
@@ -31,16 +29,16 @@ def ndc_to_world_direction(ndc_x, ndc_y, view, projection):
     world = glm.inverse(view) * glm.vec4(eye.x, eye.y, eye.z, 0.0)
     return glm.normalize(glm.vec3(world.x, world.y, world.z))
 
-# Velas coladas (ex.: as 3 do criado-mudo) dividem a intensidade entre si, para
-# o conjunto iluminar como UMA vela e não 3 somadas. Assim um grupo de velas
-# e uma vela isolada (prateleira) ficam equilibrados. Interno, não editável.
+# Velas coladas (ex.: as 3 do criado-mudo) dividem a intensidade: o grupo vale como UMA vela.
 _GROUP_RADIUS = 0.6
 
+# Luz de uma vela
 class _Candle:
     def __init__(self, position):
         self.position = position   # glm.vec3, mundo
         self.weight = 1.0          # 1 / nº de velas no grupo
 
+# Luzes pontuais: velas da cena e ponta da varinha
 class LightingSystem:
     def __init__(self, models, here):
         # Cada vela da cena vira uma luz própria, a CANDLE_DISTANCE acima da
@@ -55,8 +53,10 @@ class LightingSystem:
                 self.candles.append(_Candle(
                     glm.vec3(world.x, world.y + CANDLE_DISTANCE, world.z)))
 
+        # Tempo acumulado
         self.time = 0.0
         for candle in self.candles:
+            # Velas por perto (inclui a própria): divide a intensidade do grupo
             near = sum(1 for other in self.candles
                        if glm.distance(candle.position, other.position)
                        <= _GROUP_RADIUS)
@@ -65,10 +65,13 @@ class LightingSystem:
         # Estado da varinha
         self.wand_on = True          # interruptor do jogador (F / botão direito)
         self.wand_strength = 1.0     # 0..1, suaviza ligar/desligar
+        # Alvo da luz da varinha (1 ligada, 0 apagada)
         self.wand_target = 1.0
         self.wand_energy = 1.0       # vem do WandHUD (pulso + disparo)
+        # Ponta da varinha na tela (NDC)
         self.wand_ndc = (0.0, 0.0)
 
+        # Locais dos uniforms (preenchidos em bind)
         self._locs = {}
 
     # Localiza os uniforms de iluminação do shader principal.
@@ -94,6 +97,7 @@ class LightingSystem:
         self.time += dt
 
         self.wand_target = 1.0 if (wand_active and self.wand_on) else 0.0
+        # Aproxima do alvo aos poucos (liga/desliga com fade)
         self.wand_strength += ((self.wand_target - self.wand_strength)
                                * (1.0 - math.exp(-8.0 * dt)))
         self.wand_energy = wand.light_energy(WAND_CAST_BOOST)
@@ -106,6 +110,7 @@ class LightingSystem:
             self.wand_ndc[0], self.wand_ndc[1], view, projection)
         pos = camera.position + direction * WAND_LIGHT_DISTANCE
 
+        # Mantém a luz dentro do quarto
         min_x, max_x, min_z, max_z = camera.roomBounds
         margin = 0.08
         return glm.vec3(
@@ -124,6 +129,7 @@ class LightingSystem:
             colors.append(tuple(c * intensity for c in CANDLE_COLOR))
             attenuations.append(CANDLE_ATTENUATION)
 
+        # Luz da varinha entra por último na lista, se estiver acesa
         if self.wand_strength > 0.01:
             pos = self.wand_light_position(camera, view, projection)
             intensity = WAND_INTENSITY * self.wand_strength * self.wand_energy
@@ -131,6 +137,7 @@ class LightingSystem:
             colors.append(tuple(c * intensity for c in WAND_COLOR))
             attenuations.append(WAND_ATTENUATION)
 
+        # O shader aceita no máximo MAX_LIGHTS luzes
         count = min(len(positions), MAX_LIGHTS)
         loc = self._locs
         glUniform3f(loc["viewPos"], camera.position.x, camera.position.y,
@@ -138,6 +145,7 @@ class LightingSystem:
         glUniform3f(loc["ambientColor"], *AMBIENT)
         glUniform1i(loc["numLights"], count)
         if count:
+            # Listas -> arrays float32 dos uniforms
             as_array = lambda data: np.array(data[:count], dtype=np.float32)
             glUniform3fv(loc["lightPos"], count, as_array(positions))
             glUniform3fv(loc["lightColor"], count, as_array(colors))

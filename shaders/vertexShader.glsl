@@ -37,7 +37,7 @@ void main()
 
     // Dados para o fragment shader
     vertexColor  = a_color;
-    st           = a_st;
+    st           = vec2(a_st.x, 1.0 - a_st.y);   // origem da textura: canto inferior (convencao do OpenGL)
     hasTexture   = int(a_has_texture);
 
     fragPos      = worldPos.xyz;

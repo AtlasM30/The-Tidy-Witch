@@ -10,44 +10,44 @@ class Model:
 
     def __init__(self, path, texture_path=None, texture_materials=None):
 
-        # Carregando o arquivo OBJ
+        # Carrega o OBJ/MTL: vértices, faces e o buffer pronto para a GPU
         vertices, faces, render_vertices = load_obj(
             path,
             textured=texture_path is not None,
             texture_materials=texture_materials
         )
 
-        # Guarda os vértices originais para calcular colisões
+        # Vértices originais (para colisão)
         self.vertices = [
             glm.vec3(v[0], v[1], v[2])
             for v in vertices
         ]
 
-        # Pontos (em coordenadas locais) onde ficam as velas: a base da
-        # malha "flame" de cada uma. A malha continua no modelo; a luz da
-        # vela sai desse ponto.
+        # Base de cada malha "flame": de lá sai a luz da vela
         self.flame_anchors = [
             glm.vec3(*c) for c in find_emissive_anchors(render_vertices)
         ]
 
+        # Quantidade de vértices a desenhar
         self.qtdVertices = len(render_vertices)
 
-        # Transformações do objeto
+        # Transformações do objeto (posição, rotação em graus, escala)
         self.position = glm.vec3(0.0, 0.0, 0.0)
 
         self.rotation = glm.vec3(0.0, 0.0, 0.0)
 
         self.scale = glm.vec3(1.0, 1.0, 1.0)
 
+        # Textura difusa (opcional)
         self.textureId = None
         if texture_path is not None:
             with Image.open(texture_path) as image:
-                image = image.convert("RGB").transpose(
-                    Image.Transpose.FLIP_TOP_BOTTOM
-                )
+                # Pillow só decodifica o PNG; a inversão vertical (v -> 1 - v) é feita no vertexShader.glsl
+                image = image.convert("RGB")
                 width, height = image.size
                 image_data = image.tobytes()
 
+            # Cria a textura na GPU: repetição ativada e filtro NEAREST (pixels nítidos)
             self.textureId = glGenTextures(1)
             glBindTexture(GL_TEXTURE_2D, self.textureId)
             glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT)
@@ -70,15 +70,15 @@ class Model:
             glPixelStorei(GL_UNPACK_ALIGNMENT, unpack_alignment)
             glBindTexture(GL_TEXTURE_2D, 0)
 
-        # Criando VAO
+        # VAO: guarda a configuração dos atributos de vértice
         self.vaoId = glGenVertexArrays(1)
         glBindVertexArray(self.vaoId)
 
-        # Criando VBO
+        # VBO: buffer com os vértices na GPU
         self.vboId = glGenBuffers(1)
         glBindBuffer(GL_ARRAY_BUFFER, self.vboId)
 
-        # Enviando vértices para GPU
+        # Envia os vértices para a GPU
         glBufferData(
             GL_ARRAY_BUFFER,
             render_vertices.nbytes,
@@ -86,12 +86,11 @@ class Model:
             GL_STATIC_DRAW
         )
 
-        # Cada vértice tem 15 floats:
-        # posição (3), cor (3), normal (3), material (3)
-        # O layout deve corresponder ao model_loader.load_obj.
+        # 15 floats por vértice (deve bater com model_loader.load_obj):
+        # posição(3) cor(3) normal(3) material(3) st(2) usa_textura(1)
         stride = 15 * 4
 
-        # Posição: X, Y, Z
+        # Posição: X, Y, Z (location 0)
         glEnableVertexAttribArray(0)
         glVertexAttribPointer(
             0, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(0)
@@ -103,13 +102,13 @@ class Model:
             1, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(3 * 4)
         )
 
-        # Normal da face: X, Y, Z (Phong)
+        # Normal da face (Phong)
         glEnableVertexAttribArray(2)
         glVertexAttribPointer(
             2, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(6 * 4)
         )
 
-        # Material: emissivo, intensidade especular (ks), brilho (ns)
+        # material: emissivo, ks (especular), ns (brilho)
         glEnableVertexAttribArray(3)
         glVertexAttribPointer(
             3, 3, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(9 * 4)
@@ -127,7 +126,7 @@ class Model:
             5, 1, GL_FLOAT, GL_FALSE, stride, ctypes.c_void_p(14 * 4)
         )
 
-        # Desvinculando
+        # Desvincula VBO e VAO
         glBindBuffer(GL_ARRAY_BUFFER, 0)
         glBindVertexArray(0)
 
@@ -136,7 +135,7 @@ class Model:
 
         self.position = glm.vec3(x, y, z)
 
-    # Define a rotação em graus
+    # Define a rotação em graus (X, Y, Z)
     def setRotation(self, x, y, z):
 
         self.rotation = glm.vec3(x, y, z)
@@ -146,7 +145,7 @@ class Model:
 
         self.scale = glm.vec3(x, y, z)
 
-    # Constrói a matriz Model
+    # Matriz model: T * Rx * Ry * Rz * S
     def getModelMatrix(self):
 
         M = glm.mat4(1.0)
@@ -180,7 +179,7 @@ class Model:
 
         return M
 
-    # Desenha o objeto
+    # Desenha o modelo: textura (se houver) e VAO
     def draw(self):
 
         glActiveTexture(GL_TEXTURE0)
@@ -195,7 +194,7 @@ class Model:
 
         glBindVertexArray(0)
 
-    # Libera recursos
+    # Libera textura, buffer e VAO da GPU
     def destroy(self):
 
         if self.textureId is not None:
@@ -203,6 +202,7 @@ class Model:
         glDeleteBuffers(1, [self.vboId])
         glDeleteVertexArrays(1, [self.vaoId])
        
+    # Caixa do modelo no mundo (minX, maxX, minZ, maxZ), usada nas colisões
     def getBoundsXZ(self):
 
         M = self.getModelMatrix()
@@ -214,7 +214,7 @@ class Model:
 
         for vertex in self.vertices:
 
-            # Aplica as transformações do modelo
+            # Vértice no mundo
             transformed = M * glm.vec4(vertex, 1.0)
 
             minX = min(minX, transformed.x)

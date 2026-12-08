@@ -1,253 +1,213 @@
-# 🧙 The Tidy Witch
+# The Tidy Witch
 
-**Protótipo de jogo 3D desenvolvido com Python e OpenGL moderno**
+**Jogo 3D de exploração e organização em primeira pessoa, desenvolvido em Python com OpenGL moderno.**
 
-## 📖 Sobre o projeto
+Projeto acadêmico da disciplina de Computação Gráfica da Universidade Federal do Ceará (UFC) — Campus Russas.
 
-**The Tidy Witch** é um projeto acadêmico de Computação Gráfica que propõe um jogo em primeira pessoa ambientado no quarto de uma bruxa.
+## Sobre o projeto
 
-A proposta é criar uma experiência aconchegante de exploração e organização, na qual o jogador deverá futuramente recolher e organizar livros, poções, cristais, vassouras e outros objetos mágicos.
+The Tidy Witch é um jogo ambientado no quarto de uma bruxa, com estética low-poly e temática de fantasia. O jogador utiliza uma varinha mágica para levitar e organizar objetos e uma vassoura para limpar manchas de sujeira, descobrir itens escondidos e desbloquear acessórios de personalização.
 
-Nesta etapa, o projeto corresponde à **Sprint 2 — Protótipo**, destinada à entrega das primeiras implementações do jogo.
+## Funcionalidades
 
-O foco atual está na construção do ambiente tridimensional, no carregamento de modelos, nas transformações geométricas, na navegação em primeira pessoa e na implementação de colisões básicas.
+- Exploração tridimensional em primeira pessoa, com movimentação pelo teclado e controle de câmera pelo mouse.
+- Colisões simplificadas com o ambiente e seleção de objetos por interseção entre raio e AABB.
+- Varinha mágica com levitação, transporte de objetos e iluminação própria.
+- Vassoura com animação de limpeza e personalização de cabo, cerdas e laço.
+- 20 manchas de sujeira interativas, que revelam 11 objetos organizáveis e 9 acessórios colecionáveis.
+- Organização por categoria, com posições de encaixe específicas para cada objeto.
+- Modelos 3D das ferramentas equipadas, posicionados em relação à câmera.
+- Iluminação Phong por fragmento, fontes pontuais e materiais emissivos.
+- Texturas aplicadas ao cenário e ao quadro escondido.
+- HUD com mira central, legendas contextuais, animações de transparência e contadores de progresso.
 
-## 🎯 Objetivos da Sprint 2
+## Como instalar e executar
 
-- Desenvolver uma aplicação 3D funcional utilizando OpenGL moderno.
-- Criar o cenário inicial com base nas referências visuais do planejamento.
-- Implementar movimentação e controle de câmera em primeira pessoa.
-- Carregar e renderizar modelos tridimensionais externos.
-- Aplicar transformações de translação, rotação e escala.
-- Utilizar materiais para definir as cores dos objetos.
-- Implementar colisões básicas com o cenário e os móveis.
-- Organizar o código para facilitar as próximas etapas de desenvolvimento.
+### Pré-requisitos
 
-## ✅ Funcionalidades implementadas
+- Python 3 compatível com as dependências do projeto.
+- GPU e driver gráfico com suporte a **OpenGL 4.6 Core Profile** e GLSL 4.60.
+- Ambiente gráfico com suporte ao GLFW.
+- Git (opcional, para clonar o repositório).
 
-### Ambiente tridimensional
+### 1. Obter o código
 
-Foi desenvolvido um quarto de bruxa com piso, paredes, teto, vigas de madeira, janela decorativa, móveis e diversos objetos mágicos.
-
-A cena utiliza modelos tridimensionais carregados a partir de arquivos `.obj`, com materiais definidos em arquivos `.mtl`.
-
-Entre os elementos presentes no cenário estão:
-
-- Cama, estante, escrivaninha e mesas.
-- Bancada de alquimia e bancada de trabalho.
-- Caldeirão, tapete mágico e janela gótica decorativa.
-- Livros, poções, velas, cristais e pergaminhos.
-- Vassouras, cestos e outros elementos decorativos.
-- Vigas, prateleiras e detalhes arquitetônicos.
-
-### Câmera em primeira pessoa
-
-Foi implementada uma câmera controlada pelo teclado e mouse, permitindo explorar o ambiente tridimensional.
-
-**Controles:**
-
-| Tecla/controle | Função                        |
-| -------------- | ----------------------------- |
-| W              | Movimentar para frente        |
-| S              | Movimentar para trás          |
-| A              | Movimentar para a esquerda    |
-| D              | Movimentar para a direita     |
-| Mouse          | Controlar a direção da câmera |
-| Esc            | Capturar ou liberar o cursor  |
-
-A movimentação utiliza `deltaTime` para reduzir a dependência da velocidade de deslocamento em relação à taxa de quadros.
-
-### Transformações geométricas
-
-As transformações são realizadas utilizando PyGLM, com matrizes Model, View e Projection.
-
-A matriz Model permite posicionar, rotacionar e redimensionar os objetos do cenário de maneira independente.
-
-A matriz View representa a câmera, enquanto a matriz Projection utiliza projeção em perspectiva.
-
-No Vertex Shader, as transformações são aplicadas por meio da expressão:
-
-```glsl
-gl_Position = projection * view * model * vec4(a_pos, 1.0);
+```bash
+git clone -b feat/legendas https://github.com/AtlasM30/The-Tidy-Witch.git
+cd The-Tidy-Witch
 ```
 
-### Renderização com OpenGL moderno
+O comando acima obtém a branch que contém a versão final analisada. Caso ela já tenha sido integrada à `main`, utilize `git clone https://github.com/AtlasM30/The-Tidy-Witch.git`.
 
-A aplicação utiliza recursos do pipeline gráfico programável:
+Também é possível baixar o ZIP pelo GitHub, extrair seu conteúdo e abrir o terminal na pasta que contém `main.py` e `requirements.txt`.
 
-- **VAO:** configuração dos atributos dos vértices.
-- **VBO:** armazenamento dos dados geométricos na GPU.
-- **Vertex Shader:** processamento das posições dos vértices.
-- **Fragment Shader:** definição das cores dos fragmentos.
-- **Depth Test:** controle de profundidade para a renderização correta das superfícies.
+### 2. Criar um ambiente virtual (recomendado)
 
-### Carregamento de modelos e materiais
+**Windows (PowerShell):**
 
-O sistema de carregamento interpreta informações básicas dos arquivos OBJ, incluindo vértices, faces e materiais.
+```powershell
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-Os materiais MTL fornecem as cores difusas `Kd`. O carregador tambem suporta coordenadas ST (gravadas como `vt` no formato OBJ) e texturas de imagem. No momento, o piso, as paredes principais e a colcha da cama usam texturas; os demais materiais continuam usando suas cores `Kd`.
+**Linux (Bash):**
 
-Essa abordagem permite adicionar novos objetos ao cenário sem modificar a lógica principal de renderização, desde que sejam compatíveis com o carregador implementado.
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-### Colisões básicas
+### 3. Instalar as dependências
 
-Foi implementado um sistema de colisões no plano XZ, utilizando limites do quarto e caixas de colisão para móveis.
+Com o ambiente virtual ativado:
 
-A câmera possui um raio de colisão, e a movimentação é verificada separadamente nos eixos X e Z, permitindo deslizar ao longo de obstáculos.
+```bash
+python -m pip install -r requirements.txt
+```
 
-O sistema é uma implementação inicial, utilizando colisões simplificadas.
+### 4. Iniciar o jogo
 
-## 🎨 Escolhas estéticas
+```bash
+python main.py
+```
 
-O projeto mantém a temática de fantasia e o ambiente aconchegante apresentados no planejamento inicial.
+Execute o comando na raiz do projeto e mantenha as pastas `models/`, `fonts/` e `shaders/` junto ao código. A aplicação abrirá uma janela gráfica com o quarto da bruxa.
 
-Para o protótipo, foi adotada uma estética **low-poly inspirada em jogos da era PlayStation 1 (PS1)**, caracterizada por:
+Caso a janela não seja criada, verifique o suporte do driver a OpenGL 4.6. Se houver erro de importação, confira se as dependências foram instaladas no mesmo ambiente Python utilizado para executar o jogo.
 
-- Modelos tridimensionais com geometria simplificada.
-- Cores definidas diretamente pelos materiais.
-- Pouca dependência de texturas.
-- Móveis e objetos com formas estilizadas.
-- Paleta com tons de madeira, roxo, azul e cores associadas a elementos mágicos.
+## Controles
 
-O cenário foi organizado em áreas de descanso, estudo, alquimia e trabalho, buscando reproduzir a composição geral das referências visuais.
+| Controle             | Ação                                                                |
+| -------------------- | ------------------------------------------------------------------- |
+| W, A, S, D           | Movimentar a personagem                                             |
+| Mouse                | Orientar a câmera                                                   |
+| 1                    | Equipar a varinha                                                   |
+| 2                    | Equipar a vassoura após adquiri-la                                  |
+| E ou clique esquerdo | Interagir, pegar, organizar, coletar ou limpar, conforme o contexto |
+| Q                    | Soltar o objeto levitado                                            |
+| F ou clique direito  | Alternar a luz da varinha                                           |
+| Esc                  | Liberar ou capturar o cursor                                        |
 
-## 🔄 Modificações em relação ao planejamento
+Na bancada de personalização, as teclas `1`, `2` e `3` alternam, respectivamente, cabo, cerdas e laço entre as opções desbloqueadas. Pressione `E` ou `Esc` para sair desse modo.
 
-Durante o desenvolvimento do protótipo, foram realizados alguns ajustes em relação à proposta visual inicial.
+## Como jogar
 
-**Simplificação dos modelos:** os objetos foram construídos com menos detalhes geométricos, priorizando a estética low-poly e a implementação com OpenGL.
+1. Aponte para a vassoura na bancada e pressione `E` para adquiri-la.
+2. Pressione `2` para equipar a vassoura e interaja com as manchas de sujeira para limpá-las.
+3. Após a animação de limpeza, o item escondido será revelado.
+4. Utilize a varinha (`1`) para pegar e transportar os objetos organizáveis até seus destinos.
+5. Colete os acessórios revelados e utilize a bancada para personalizar a vassoura.
+6. Acompanhe as instruções e os contadores do HUD para completar os objetivos.
 
-**Materiais:** as cores são aplicadas a partir dos valores RGB dos arquivos MTL, sem utilização de texturas nesta etapa.
+### Objetos e destinos
 
-**Iluminação:** a iluminação Phong ainda não foi implementada. O protótipo utiliza diretamente as cores dos materiais.
+| Categoria   | Quantidade | Destino                         |
+| ----------- | ---------: | ------------------------------- |
+| Livros      |          3 | Estante                         |
+| Poções      |          3 | Bancada de alquimia             |
+| Pergaminhos |          2 | Escrivaninha                    |
+| Cristais    |          2 | Cesto                           |
+| Quadro      |          1 | Suporte na parede acima da cama |
+| **Total**   |     **11** |                                 |
 
-**Organização do cenário:** alguns móveis e elementos decorativos foram reposicionados ou redimensionados para melhorar a circulação e a visualização do ambiente.
+Além dos objetos organizáveis, existem nove acessórios para personalização. O progresso da organização e da coleta aparece no HUD; o título da janela também acompanha a limpeza.
 
-**Janela:** a janela gótica foi representada como um elemento decorativo, sem necessidade de criar uma abertura real na parede nesta versão.
+## Tecnologias utilizadas
 
-Essas modificações preservam o tema e os objetivos centrais do projeto.
+| Tecnologia          | Finalidade                                                   |
+| ------------------- | ------------------------------------------------------------ |
+| Python              | Linguagem principal e lógica do jogo                         |
+| PyOpenGL            | Acesso às funções do OpenGL                                  |
+| PyOpenGL-accelerate | Aceleração de operações do PyOpenGL                          |
+| GLFW                | Criação da janela, contexto gráfico e entradas               |
+| PyGLM               | Vetores, matrizes e transformações geométricas               |
+| NumPy               | Preparação dos dados geométricos                             |
+| Pillow              | Leitura e decodificação das imagens utilizadas como texturas |
+| GLSL                | Programação dos shaders                                      |
+| OBJ / MTL           | Armazenamento dos modelos e materiais                        |
 
-## 🛠️ Tecnologias utilizadas
+## Implementação gráfica
 
-| Tecnologia                | Utilização                             |
-| ------------------------- | -------------------------------------- |
-| Python                    | Linguagem principal                    |
-| OpenGL moderno / PyOpenGL | Renderização 3D                        |
-| GLFW                      | Janela, contexto gráfico e entradas    |
-| PyGLM                     | Operações vetoriais e matriciais       |
-| NumPy                     | Preparação dos arrays de vértices      |
-| Pillow                    | Carregamento da textura de imagem      |
-| GLSL                      | Programação dos shaders                |
-| OBJ / MTL                 | Armazenamento de geometria e materiais |
+### Pipeline e transformações
 
-## 📁 Estrutura do projeto
+O projeto utiliza o pipeline programável do OpenGL moderno, com VAOs para configuração dos atributos, VBOs para armazenamento de vértices, Vertex Shaders, Fragment Shaders e teste de profundidade. As matrizes Model, View e Projection são utilizadas para posicionar os objetos e projetar o cenário em perspectiva.
+
+### Modelos, materiais e texturas
+
+O carregador implementado no projeto interpreta arquivos OBJ e MTL, preparando posições, normais, cores, propriedades dos materiais e coordenadas de textura. O Pillow decodifica os arquivos de imagem; a transferência dos pixels à GPU, a amostragem e a aplicação das texturas são realizadas pelo OpenGL. A inversão vertical das coordenadas de textura do cenário é tratada no Vertex Shader.
+
+### Iluminação
+
+O Fragment Shader implementa o modelo de Phong, com componentes ambiente, difusa e especular, atenuação de luzes pontuais e tratamento de materiais emissivos. As fontes incluem velas, lanterna e a luz associada à varinha.
+
+### Colisões e interação
+
+As colisões da câmera e a seleção por raio e caixas delimitadoras (AABB) são implementadas no próprio código, sem motor de física externo. A levitação e a limpeza utilizam transformações geométricas e atualização do estado ao longo do tempo.
+
+### Interface (HUD)
+
+As legendas e os contadores utilizam um atlas de caracteres pré-gerado, localizado em `fonts/`. O código calcula o posicionamento, o espaçamento e as coordenadas UV dos caracteres, renderizando cada letra como um quadrilátero texturizado. O fundo e as bordas das legendas são calculados pelo shader.
+
+O Pillow é utilizado apenas para carregar a imagem do atlas, sem `ImageDraw` ou `ImageFont` para desenhar textos durante a execução. A mira é renderizada com geometria própria, VAO, VBO e cálculo de distância no Fragment Shader. Os shaders GLSL ficam em arquivos dedicados na pasta `shaders/`.
+
+## Estrutura do projeto
 
 ```text
 The-Tidy-Witch/
-│
 ├── main.py
 ├── scene.py
 ├── camera.py
 ├── model.py
 ├── model_loader.py
-├── requirements.txt
-├── README.md
-│
+├── lighting.py
+├── interaction.py
+├── game_state.py
+├── cleaning.py
+├── organization_slots.py
+├── broom_customization.py
+├── broom_hud.py
+├── wand_hud.py
+├── wand.py
+├── caption_hud.py
+├── crosshair_hud.py
+├── hud_font.py
+├── shader_utils.py
+├── models/
+├── fonts/
 ├── shaders/
-│   ├── vertexShader.glsl
-│   └── fragmentShader.glsl
-│
-└── models/
-    ├── room_shell.obj
-    ├── bed.obj
-    ├── bookshelf.obj
-    ├── book.obj
-    ├── desk.obj
-    ├── workbench.obj
-    ├── alchemy_table.obj
-    ├── round_rug.obj
-    ├── gothic_window.obj
-    ├── wooden_beams.obj
-    ├── ...
-    ├── palette.mtl
-    ├── witch_lote1.mtl
-    ├── witch_lote2.mtl
-    └── witch_lote3.mtl
+├── requirements.txt
+├── LEIA_PRIMEIRO.md
+└── README.md
 ```
 
-### Responsabilidades dos arquivos
+| Arquivo ou pasta               | Responsabilidade                                                  |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `main.py`                      | Inicialização, entradas, atualização e laço de renderização       |
+| `scene.py`                     | Montagem do cenário, modelos, manchas e itens escondidos          |
+| `camera.py`                    | Câmera, movimentação e colisões                                   |
+| `model.py`                     | Recursos gráficos, texturas, transformações e desenho dos modelos |
+| `model_loader.py`              | Leitura e processamento de OBJ/MTL                                |
+| `lighting.py`                  | Fontes de luz e envio dos parâmetros de iluminação                |
+| `interaction.py`               | Seleção de objetos e testes de interseção                         |
+| `game_state.py`                | Estado do jogo, ferramentas, levitação e progresso                |
+| `cleaning.py`                  | Limpeza das manchas e descoberta dos itens                        |
+| `organization_slots.py`        | Posições de encaixe dos objetos                                   |
+| `broom_customization.py`       | Personalização e desbloqueio de acessórios                        |
+| `broom_hud.py` / `wand_hud.py` | Representação e animação das ferramentas equipadas                |
+| `caption_hud.py`               | Legendas e contadores na tela                                     |
+| `crosshair_hud.py`             | Renderização da mira central                                      |
+| `hud_font.py`                  | Carregamento do atlas e informações dos caracteres                |
+| `shader_utils.py`              | Leitura, compilação e ligação dos shaders                         |
+| `models/`                      | Modelos OBJ, materiais MTL e imagens de textura                   |
+| `fonts/`                       | Atlas de caracteres e métricas da fonte                           |
+| `shaders/`                     | Código GLSL do cenário, HUD e efeitos                             |
 
-- `main.py`: inicialização do OpenGL, entrada do usuário e laço principal.
-- `scene.py`: criação, posicionamento e organização dos modelos do cenário.
-- `camera.py`: câmera em primeira pessoa, movimentação e colisões.
-- `model.py`: gerenciamento de VAO, VBO, transformações e renderização dos objetos.
-- `model_loader.py`: leitura dos arquivos OBJ e MTL e preparação dos vértices.
-- `shaders/`: shaders GLSL utilizados pela aplicação.
-- `models/`: modelos e materiais tridimensionais.
+## Contexto acadêmico
 
-## 🚀 Como executar
+O projeto integra conteúdos da disciplina de Computação Gráfica, incluindo transformações geométricas, projeção em perspectiva, câmera, modelos tridimensionais, iluminação, texturização, rasterização e interação com o ambiente virtual.
 
-### Pré-requisitos
-
-- Python compatível com as bibliotecas utilizadas.
-- Placa gráfica e driver com suporte a OpenGL 4.6.
-- Git, caso deseje clonar o repositório.
-
-### 1. Obter o projeto
-
-Clone o repositório:
-
-```bash
-git clone https://github.com/AtlasM30/The-Tidy-Witch.git
-cd The-Tidy-Witch
-```
-
-Ou baixe os arquivos do repositório e extraia-os em uma pasta.
-
-### 2. Instalar as dependências
-
-No terminal, execute:
-
-```bash
-py -m pip install -r requirements.txt
-```
-
-Caso ainda não exista um `requirements.txt`, as principais dependências são:
-
-```bash
-py -m pip install glfw PyOpenGL PyOpenGL-accelerate PyGLM numpy Pillow
-```
-
-### 3. Executar a aplicação
-
-Na pasta principal do projeto:
-
-```bash
-py main.py
-```
-
-Uma janela será aberta com o cenário tridimensional do quarto da bruxa.
-
-Utilize WASD e o mouse para explorar o ambiente.
-
-## 📌 Estado atual do desenvolvimento
-
-O protótipo apresenta uma base gráfica e estrutural funcional, incluindo ambiente tridimensional, modelos, materiais, câmera, transformações e colisões básicas.
-
-As mecânicas centrais de organização ainda não estão disponíveis, pois pertencem às próximas etapas do desenvolvimento.
-
-### Funcionalidades planejadas para versões futuras
-
-- Identificação de objetos interativos.
-- Coleta, transporte e posicionamento de itens.
-- Verificação de organização dos objetos nos locais corretos.
-- Objetivos e progresso do jogador.
-- Recompensas e personalização de vassouras.
-- Iluminação pelo modelo de reflexão de Phong.
-- Aperfeiçoamento de colisões, materiais e elementos visuais.
-
-## 📚 Contexto acadêmico
-
-Projeto desenvolvido para a disciplina de Computação Gráfica, com foco na aplicação prática de conceitos de renderização tridimensional, pipeline gráfico, transformações geométricas, câmera, shaders e organização de cenas.
-
-**Projeto:** The Tidy Witch.
+**Instituição:** Universidade Federal do Ceará — Campus Russas  
+**Curso:** Engenharia de Software  
+**Disciplina:** Computação Gráfica  
+**Professor:** Rafael Ivo  
+**Equipe:** Arthur Araújo, José Charles e José Matheus.
