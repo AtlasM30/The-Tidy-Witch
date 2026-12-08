@@ -36,6 +36,9 @@ class GameState:
         self.caption_text = ''
         self.caption_time = 0.0
         self.caption_total = self.CAPTION_SECONDS   # duracao da legenda atual (fade)
+        # Final do jogo: mensagem centralizada e temporaria.
+        self.ending_time = 0.0
+        self.ending_shown = False
         self._was_targeting_bench = False
         self._broom_tip_shown = False
         # Primeira instrucao do jogo: pegar a vassoura na bancada.
@@ -45,6 +48,8 @@ class GameState:
         self.broom = BroomCustomization(models, camera)
  
     CAPTION_SECONDS = 3.2
+    ENDING_TEXT = 'Você concluiu o jogo, parabéns'
+    ENDING_SECONDS = 6.0          # quanto tempo a mensagem final fica na tela
     CAPTION_FADE_IN = 0.15
     CAPTION_FADE_OUT = 0.45
  
@@ -63,6 +68,24 @@ class GameState:
         fade_out = min(1.0, self.caption_time / self.CAPTION_FADE_OUT)
         return min(fade_in, fade_out)
  
+    def is_complete(self):
+        """O jogo termina quando todos os itens estao guardados (inclui o escondido)
+        e todos os acessorios (colecionaveis) foram coletados."""
+        return (self.total > 0 and self.organized >= self.total
+                and self.collected_accessories >= self.accessory_total)
+
+    def ending_text(self):
+        return self.ENDING_TEXT if self.ending_time > 0.0 else ''
+
+    def ending_alpha(self):
+        """Opacidade 0..1 da mensagem final (fade de entrada e de saida)."""
+        if self.ending_time <= 0.0:
+            return 0.0
+        shown = self.ENDING_SECONDS - self.ending_time
+        fade_in = min(1.0, max(0.0, shown / self.CAPTION_FADE_IN))
+        fade_out = min(1.0, self.ending_time / self.CAPTION_FADE_OUT)
+        return min(fade_in, fade_out)
+
     def _face_camera(self, item):
         """Gira o item (so em Y, em pe) para a frente dele olhar o jogador."""
         front = self.camera.front
@@ -72,6 +95,14 @@ class GameState:
         self.elapsed += min(dt, 0.1)
         if self.caption_time > 0.0:
             self.caption_time = max(0.0, self.caption_time - min(dt, 0.1))
+        if self.ending_time > 0.0:
+            self.ending_time = max(0.0, self.ending_time - min(dt, 0.1))
+        # Checado todo quadro: vale tanto para o ultimo item guardado quanto
+        # para o ultimo acessorio coletado, o que vier por ultimo.
+        if self.is_complete() and not self.ending_shown:
+            self.ending_shown = True
+            self.ending_time = self.ENDING_SECONDS
+            self.caption_time = 0.0          # a mensagem final fica sozinha na tela
         if self.broom.active:
             self.aimed = None
             return

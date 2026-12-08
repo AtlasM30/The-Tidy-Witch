@@ -23,7 +23,7 @@ TEXT_COLOR = (1.0, 0.957, 0.839, 1.0)
 
 class CaptionHUD:
     def __init__(self, font_size=34, align="center", anchor="bottom"):
-        """anchor: "bottom" (centrada no terco inferior) ou "topleft" (contador)."""
+        """anchor: "bottom" (terco inferior), "topleft" (contador) ou "center" (final)."""
         self.font_size = font_size
         self.align = align
         self.anchor = anchor
@@ -60,6 +60,9 @@ class CaptionHUD:
         box_w, box_h = text_w + 2 * PAD_X, text_h + 2 * PAD_Y
         if self.anchor == "topleft":
             left, top = 18.0, 18.0                         # pixels ate a borda da janela
+        elif self.anchor == "center":
+            left = (screen_w - box_w) / 2.0                # centro exato da tela
+            top = (screen_h - box_h) / 2.0
         else:
             left = (screen_w - box_w) / 2.0                # centrada
             top = 0.79 * screen_h - box_h / 2.0            # centro a 79% da altura (terco inferior)
