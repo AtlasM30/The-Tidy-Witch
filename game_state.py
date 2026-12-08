@@ -1,4 +1,4 @@
-"""Estado das mecanicas da Sprint 3, sem dependencia de renderizacao."""
+"""Estado do jogo (itens, limpeza, vassoura, legendas e final)"""
 import math
 import glm
 from interaction import aim_at, horizontal_floor_hit, world_aabb
@@ -6,8 +6,7 @@ from cleaning import CleaningSystem
 from broom_customization import BroomCustomization
 from organization_slots import place_item
  
- 
-# Legenda ao pegar um item: aonde levar (E guarda no destino apontado).
+# Legenda ao pegar um item
 PLACEMENT_HINTS = {
     'livro': 'Leve até a estante',
     'pocao': 'Leve até a bancada de alquimia',
@@ -16,40 +15,56 @@ PLACEMENT_HINTS = {
     'quadro': 'Pendure na tábua da parede, acima da cama',
 }
  
- 
 class GameState:
     def __init__(self, models, camera):
+        # Modelos da cena e câmera do jogador
         self.models = models
         self.camera = camera
+        # Item levitando na frente da câmera (None se nenhum)
         self.held = None
+        # Ferramenta ativa: "wand" ou "broom"
         self.equipped = 'wand'
+        # Modelo apontado pela mira
         self.aimed = None
+        # Texto de status
         self.message = 'Aponte para um item e pressione E ou clique.'
+        # Totais da cena: itens organizáveis e acessórios
         self.total = sum(getattr(m, 'interaction_kind', '') == 'item' for m in models)
         self.accessory_total = sum(getattr(m, 'interaction_kind', '') == 'accessory' for m in models)
+        # Acessórios coletados
         self.unlocked_accessories = set()
         self.collected_accessories = 0
+        # Itens já guardados no destino certo
         self.organized = 0
+        # Encaixes já ocupados em cada destino
         self.used_slots = {key: 0 for key in ("livro", "pocao", "pergaminho", "cristal", "quadro")}
+        # Tempo de jogo (animação do item levitando)
         self.elapsed = 0.0
-        # Legenda breve na tela (ex.: ao pegar/clicar no quadro).
+        # Legenda temporária na tela
+        # Texto e tempo restante da legenda
         self.caption_text = ''
         self.caption_time = 0.0
-        self.caption_total = self.CAPTION_SECONDS   # duracao da legenda atual (fade)
-        # Final do jogo: mensagem centralizada e temporaria.
+        self.caption_total = self.CAPTION_SECONDS   # duracao da legenda atual
+        # Mensagem final temporária
         self.ending_time = 0.0
         self.ending_shown = False
+        # Evita repetir a dica da bancada a cada quadro
         self._was_targeting_bench = False
+        # Dica de varrer com a vassoura só uma vez
         self._broom_tip_shown = False
-        # Primeira instrucao do jogo: pegar a vassoura na bancada.
+        # Primeira instrucao do jogo: pegar a vassoura na bancada
         self.show_caption('Pegue a vassoura na bancada: aponte para ela e pressione E', 7.0)
+        # Centro da caixa do item em relação à origem do OBJ
         self._held_offset = glm.vec3(0.0)
+        # Limpeza das manchas e bancada de personalização
         self.cleaning = CleaningSystem([m for m in models if getattr(m, "interaction_kind", None) == "dirt"])
         self.broom = BroomCustomization(models, camera)
  
-    CAPTION_SECONDS = 3.2
+    # Tempos das legendas, em segundos
+    CAPTION_SECONDS = 3
+    # Mensagem final e quanto tempo ela fica
     ENDING_TEXT = 'Você concluiu o jogo, parabéns'
-    ENDING_SECONDS = 6.0          # quanto tempo a mensagem final fica na tela
+    ENDING_SECONDS = 6.0
     CAPTION_FADE_IN = 0.15
     CAPTION_FADE_OUT = 0.45
  
@@ -60,7 +75,7 @@ class GameState:
         self.caption_time = self.caption_total
  
     def caption_alpha(self):
-        """Opacidade 0..1 da legenda atual, com fade de entrada e saida."""
+        """Opacidade 0..1 da legenda atual"""
         if self.caption_time <= 0.0 or not self.caption_text:
             return 0.0
         shown = self.caption_total - self.caption_time
@@ -69,8 +84,7 @@ class GameState:
         return min(fade_in, fade_out)
  
     def is_complete(self):
-        """O jogo termina quando todos os itens estao guardados (inclui o escondido)
-        e todos os acessorios (colecionaveis) foram coletados."""
+        """O jogo termina quando todos os itens foram coletados."""
         return (self.total > 0 and self.organized >= self.total
                 and self.collected_accessories >= self.accessory_total)
 
@@ -91,14 +105,14 @@ class GameState:
         front = self.camera.front
         item.setRotation(0.0, math.degrees(math.atan2(-front.x, -front.z)), 0.0)
  
+    # Avança timers, mira, limpeza, revelação dos itens e o item levitando
     def update(self, dt):
         self.elapsed += min(dt, 0.1)
         if self.caption_time > 0.0:
             self.caption_time = max(0.0, self.caption_time - min(dt, 0.1))
         if self.ending_time > 0.0:
             self.ending_time = max(0.0, self.ending_time - min(dt, 0.1))
-        # Checado todo quadro: vale tanto para o ultimo item guardado quanto
-        # para o ultimo acessorio coletado, o que vier por ultimo.
+        # Todo quadro: dispara com o último item guardado ou o último acessório coletado.
         if self.is_complete() and not self.ending_shown:
             self.ending_shown = True
             self.ending_time = self.ENDING_SECONDS
@@ -106,14 +120,18 @@ class GameState:
         if self.broom.active:
             self.aimed = None
             return
+        # Atualiza se a mira está na bancada
         self.broom.update_target(self.held)
         # Ao mirar a bancada antes de ter a vassoura, lembra o que fazer.
         if self.broom.targeted and not self.broom.acquired and not self._was_targeting_bench:
             self.show_caption('Pressione E para pegar a vassoura')
         self._was_targeting_bench = self.broom.targeted
+        # A mira de itens só funciona com a varinha
         self.aimed = aim_at(self.models, self.camera, self.held) if self.equipped == 'wand' else None
+        # Limpa só com a vassoura, sem item na mão e sem alvo de item
         self.cleaning.update(self.camera, dt, enabled=(self.equipped == 'broom' and
                                                          self.held is None and self.aimed is None))
+        # Mancha limpa revela o item escondido embaixo
         for patch in self.cleaning.newly_cleaned:
             hidden = getattr(patch, 'hidden_item', None)
             if hidden is not None:
@@ -128,18 +146,20 @@ class GameState:
                 model.position.y = model.reveal_ground_y + .18 * math.sin(math.pi*t)
         if self.held is not None:
             if getattr(self.held, 'faces_camera', False):
-                # Quadro: acompanha o olhar do jogador; o centro da caixa muda
-                # com a rotacao, entao o deslocamento e recalculado.
+                # Quadro: acompanha o olhar; o centro da caixa muda com a rotação, então o offset é recalculado.
                 self._face_camera(self.held)
                 bounds = world_aabb(self.held)
                 self._held_offset = (bounds[0] + bounds[1]) * 0.5 - self.held.position
             # A caixa do item e centralizada no ponto magico na frente da camera.
             target = (self.camera.position + self.camera.front * 1.45
                       + glm.vec3(0.0, -0.28 + 0.045*math.sin(self.elapsed*3.2), 0.0))
+            # Posição da origem para que o centro da caixa fique no alvo
             desired = target - self._held_offset
+            # Suavização independente do FPS: o item desliza até o ponto alvo
             alpha = 1.0 - math.exp(-12.0 * max(0.0, min(dt, 0.1)))
             self.held.position = glm.mix(self.held.position, desired, alpha)
  
+    # Troca entre varinha e vassoura (1, 2)
     def equip(self, tool):
         if self.broom.active:
             return False
@@ -156,11 +176,13 @@ class GameState:
         self.message = 'Vassoura equipada: limpe as manchas com E.' if tool == 'broom' else 'Varinha equipada: levite e organize objetos com E.'
         return True
  
+    # E / clique: bancada, pegar, guardar no destino ou rever a legenda do quadro
     def interact(self):
         if self.broom.active:
             self.broom.exit()
             self.message = 'Personalizacao encerrada. Os acessorios equipados foram mantidos.'
             return
+        # Bancada: 1ª vez pega a vassoura, depois abre o menu
         if self.held is None and self.aimed is None and self.broom.targeted:
             if not self.broom.acquired:
                 self.broom.acquire()
@@ -196,6 +218,7 @@ class GameState:
             self.held = item
             if getattr(item, 'faces_camera', False):
                 self._face_camera(item)
+            # Dica de onde levar o item
             hint = PLACEMENT_HINTS.get(item.item_type, 'Leve até o destino correto e pressione E')
             if getattr(item, 'caption', None):
                 # Quadro: a fala dele primeiro e, na linha de baixo, onde levar.
@@ -216,6 +239,7 @@ class GameState:
             self.message = f'{item.display_name} levitando! Leve ate {target_name} e pressione E.'
             return
  
+        # Com item na mão, o alvo precisa ser o destino do tipo certo
         destination = self.aimed
         if destination is None:
             self.message = 'Aponte para o local correto ou pressione Q para soltar.'
@@ -227,6 +251,7 @@ class GameState:
         item_type = self.held.item_type
         slot_index = self.used_slots.get(item_type, 0)
         try:
+            # Próximo encaixe livre do destino
             final_position, final_rotation = place_item(self.held, slot_index)
         except ValueError:
             self.message = 'Todos os espacos deste destino estao ocupados.'
@@ -234,6 +259,7 @@ class GameState:
         self.held.setPosition(*final_position)
         self.held.setRotation(*final_rotation)
         self.used_slots[item_type] = slot_index + 1
+        # Item guardado: sai da mão e conta no progresso
         self.held.organized = True
         self.held = None
         self.organized += 1
@@ -248,6 +274,7 @@ class GameState:
         return (f'Itens guardados: {self.organized}/{self.total}\n'
                 f'Acessórios: {self.collected_accessories}/{self.accessory_total}')
  
+    # Q: solta o item levitando no chão, onde a câmera pode andar
     def drop(self):
         if self.held is None:
             self.message = 'Voce nao esta segurando um objeto.'
@@ -256,7 +283,7 @@ class GameState:
         if hit is None:
             self.message = 'Olhe para um ponto livre do chao para soltar o item.'
             return
-        # Reutiliza os limites e as colisoes simples que ja existem na camera.
+        # Só solta onde a câmera pode andar.
         if not self.camera.canMoveTo(hit.x, hit.z):
             self.message = 'Nao e possivel soltar o item nesse local.'
             return
@@ -269,29 +296,3 @@ class GameState:
         self.held = None
         self.aimed = None
         self.message = 'Item solto. Aponte e pressione E para pega-lo novamente.'
- 
-    def status(self):
-        if self.broom.active:
-            return self.broom.menu_status(self.unlocked_accessories)
-        progress = (f'Objetos {self.organized}/{self.total} | '
-                    f'Limpeza {self.cleaning.cleaned}/{self.cleaning.total} | '
-                    f'Acessorios {self.collected_accessories}/{self.accessory_total}')
-        if self.held:
-            if self.aimed:
-                label = 'DESTINO CORRETO' if self.aimed.destination_type == self.held.item_type else 'DESTINO ERRADO'
-            else:
-                label = 'Encontre o destino'
-            return f'{self.message} | {label} | E: colocar  Q: soltar | {progress}'
-        if self.broom.targeted and self.aimed is None:
-            action = 'pegar vassoura' if not self.broom.acquired else 'personalizar'
-            return f'[BANCADA DA VASSOURA] E/clique: {action} | {progress}'
-        if self.cleaning.aimed is not None:
-            return f'[SUJEIRA MAGICA] E/clique: limpar com VASSOURA | {progress}'
-        if self.aimed:
-            if getattr(self.aimed, 'organized', False) and getattr(self.aimed, 'caption', None):
-                action = 'ver legenda'
-            else:
-                action = 'coletar' if self.aimed.interaction_kind == 'accessory' else 'levitar'
-            return f'[{self.aimed.display_name}] E/clique: {action} | {progress}'
-        return f'[{self.equipped.upper()}] {self.message} | 1 varinha / 2 vassoura | {progress}'
- 

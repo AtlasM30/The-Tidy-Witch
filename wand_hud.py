@@ -1,14 +1,3 @@
-"""Varinha em primeira pessoa: um modelo OBJ renderizado como os demais.
-
-`models/magic_wand.obj` e desenhado pelo mesmo shader e iluminacao do quarto
-(Phong, velas e luz da propria varinha). Ele fica preso a camera: a cada quadro
-a matriz do modelo e `inverse(view) * pose_na_camera`, e o buffer de
-profundidade e limpo antes, para a varinha nunca atravessar paredes/moveis.
-
-Esta classe tambem guarda a animacao (balanco e recuo ao lancar feitico), a
-posicao da ponta na tela (usada pela luz da varinha) e o brilho aditivo no
-cristal, que continua sendo um efeito 2D por cima do modelo.
-"""
 import math
 import os
 from pathlib import Path
@@ -19,9 +8,7 @@ import OpenGL.GL.shaders as gls
 
 from model import Model
 
-# ---------------------------------------------------------------------------
-# Pose da varinha no espaco da camera (olho em 0,0,0 olhando para -Z)
-# ---------------------------------------------------------------------------
+# Pose da varinha no espaço da câmera (olho em 0,0,0 olhando para -Z)
 WAND_FILE = "magic_wand.obj"
 WAND_SCALE = 2.1                          # o OBJ tem ~0.68 m; aqui aparece maior
 CRYSTAL_LOCAL = glm.vec3(0.0, 0.615, 0.0)  # centro do cristal no modelo (y)
@@ -32,20 +19,25 @@ GLOW_COLOR = (.66, .46, 1.0)
 GLOW_RADIUS = .20   # meia-altura do halo em unidades NDC
 
 
+# Varinha na mão + brilho 2D no cristal
 class WandHUD:
     def __init__(self):
         path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                             "models", WAND_FILE)
         self.model = Model(path)
+        # Tempo desde o último feitiço (começa alto: sem recuo)
         self.cast_elapsed = 10.0
+        # Tempo total (balanço e pulso do brilho)
         self.elapsed = 0.0
         self.light_level = 1.0   # 0..1, definido pelo LightingSystem (luz ligada/apagada)
         self.projection = None
 
         # Pose base: origem do modelo (cabo) -> espaco da camera.
+        # Gira o eixo Y do modelo (cabo -> ponta) até AXIS_CAMERA
         up = glm.vec3(0.0, 1.0, 0.0)
         axis = glm.cross(up, AXIS_CAMERA)
         angle = math.acos(max(-1.0, min(1.0, glm.dot(up, AXIS_CAMERA))))
+        # Base do cabo: a ponta do cristal fica em TIP_CAMERA
         base = TIP_CAMERA - AXIS_CAMERA * (CRYSTAL_LOCAL.y * WAND_SCALE)
         pose = glm.translate(glm.mat4(1.0), base)
         if glm.length(axis) > 1e-6:
@@ -53,8 +45,8 @@ class WandHUD:
         self.pose = glm.scale(pose, glm.vec3(WAND_SCALE))
         self._init_glow()
 
+    # Compila o programa do brilho 2D (glow.vert / glow.frag)
     def _init_glow(self):
-        # Carrega os shaders externos
         shader_dir = Path(__file__).resolve().parent / "shaders"
 
         with open(shader_dir / "glow.vert", encoding="utf-8") as f:
@@ -63,13 +55,12 @@ class WandHUD:
         with open(shader_dir / "glow.frag", encoding="utf-8") as f:
             glow_fs = f.read()
 
-        # Compila e vincula os shaders
         self.glow_program = gls.compileProgram(
             gls.compileShader(glow_vs, GL_VERTEX_SHADER),
             gls.compileShader(glow_fs, GL_FRAGMENT_SHADER)
         )
 
-        # Localização das uniforms
+        # Uniforms do brilho: centro, raio, cor e energia
         self.glow_center_loc = glGetUniformLocation(
             self.glow_program, 'center'
         )
@@ -83,6 +74,7 @@ class WandHUD:
             self.glow_program, 'energy'
         )
 
+        # VAO vazio: o vertex shader gera o quadrado com gl_VertexID
         self.glow_vao = glGenVertexArrays(1)
 
 
@@ -90,6 +82,7 @@ class WandHUD:
         """Matriz de animacao na camera: balanco leve + recuo ao lancar feitico."""
         cast = max(0., 1. - self.cast_elapsed / .35)
         recoil = math.sin(cast * math.pi)
+        # Balanço leve parado
         bob = math.sin(self.elapsed * 1.8) * .004
         move = glm.vec3(-.06 * recoil, .07 * recoil + bob, .05 * recoil)
         m = glm.translate(glm.mat4(1.0), move)
@@ -125,17 +118,20 @@ class WandHUD:
         pulse=.85+.15*math.sin(self.elapsed*3.1)+.06*math.sin(self.elapsed*7.3)
         return pulse+cast_boost*cast
 
+    # Quadrado aditivo sobre o cristal, com halo e núcleo
     def _draw_glow(self):
         if self.light_level<.01:
             return
         viewport=glGetIntegerv(GL_VIEWPORT)
         w,h=float(viewport[2]),float(viewport[3])
         aspect=w/h if h>0 else 1.0
+        # Centro do brilho: cristal projetado na tela
         tx,ty=self.tip_ndc()
         energy=self.glow_energy()*self.light_level
         radius=GLOW_RADIUS*(.85+.15*min(energy,2.0))
         glUseProgram(self.glow_program)
         glEnable(GL_BLEND)
+        # Mistura aditiva: o brilho soma à cena
         glBlendFunc(GL_ONE,GL_ONE)
         glUniform2f(self.glow_center_loc,tx,ty)
         # NDC não considera a proporção da janela: corrige para o halo ficar redondo.
@@ -147,9 +143,11 @@ class WandHUD:
         glBindVertexArray(0)
         glDisable(GL_BLEND)
 
+    # Dispara o recuo e o clarão do feitiço
     def cast(self):
         self.cast_elapsed = 0.0
 
+    # Avança os tempos (dt limitado a 0.1 s)
     def update(self, dt):
         dt = min(max(float(dt), 0.0), .1)
         self.cast_elapsed += dt
@@ -165,6 +163,7 @@ class WandHUD:
 
     def draw(self):
         """Brilho aditivo na ponta (efeito 2D por cima do modelo)."""
+        # Guarda e desliga estados do GL para o halo; restaura depois
         was_depth = bool(glIsEnabled(GL_DEPTH_TEST))
         was_blend = bool(glIsEnabled(GL_BLEND))
         was_cull = bool(glIsEnabled(GL_CULL_FACE))

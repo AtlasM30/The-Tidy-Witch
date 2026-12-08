@@ -1,15 +1,9 @@
-
 import numpy as np
 import os
-
-
-# Materiais que emitem luz própria.
-# As chamas das velas usam o material "flame".
+# Materiais que emitem luz própria (chamas das velas)
 EMISSIVE_MATERIALS = {"flame"}
 
-
-# Parâmetros especulares de Phong por tipo de material.
-# Formato: (trecho do nome, ks, shininess).
+# Especular de Phong por trecho do nome do material: (trecho, ks, shininess)
 _SPECULAR_HINTS = (
     ("flame",    0.00,  1.0),
     ("gem",      0.90, 90.0),
@@ -29,11 +23,9 @@ _SPECULAR_HINTS = (
 
 _DEFAULT_SPECULAR = (0.08, 10.0)
 
+# --- Materiais ---
 
-# --------------------------------------------------
-# PROPRIEDADES DOS MATERIAIS
-# --------------------------------------------------
-
+# Procura ks e shininess pelo nome do material (None se não achar)
 def _specular_hint(name):
     name = (name or "").lower()
 
@@ -42,7 +34,6 @@ def _specular_hint(name):
             return ks, shininess
 
     return None
-
 
 def load_mtl(path):
     """Carrega propriedades dos materiais de um arquivo MTL."""
@@ -70,6 +61,7 @@ def load_mtl(path):
             elif current_material is None:
                 continue
 
+            # Cor difusa
             elif parts[0] == "Kd":
                 materials[current_material]["kd"] = [
                     float(parts[1]),
@@ -77,6 +69,7 @@ def load_mtl(path):
                     float(parts[3]),
                 ]
 
+            # Intensidade especular
             elif parts[0] == "Ks":
                 materials[current_material]["ks"] = (
                     float(parts[1]) +
@@ -84,6 +77,7 @@ def load_mtl(path):
                     float(parts[3])
                 ) / 3.0
 
+            # Brilho especular
             elif parts[0] == "Ns":
                 materials[current_material]["ns"] = float(parts[1])
 
@@ -115,8 +109,10 @@ def _material_properties(name, materials):
         if material and material["ns"] is not None:
             ns = material["ns"]
 
+    # Limita o brilho a 1–256
     ns = min(max(ns, 1.0), 256.0)
 
+    # Emissivo: 1.0 só para materiais que emitem luz
     emissive = (
         1.0
         if (name or "").lower() in EMISSIVE_MATERIALS
@@ -126,9 +122,7 @@ def _material_properties(name, materials):
     return kd, emissive, ks, ns
 
 
-# --------------------------------------------------
-# COORDENADAS DE TEXTURA
-# --------------------------------------------------
+# --- Coordenadas de textura ---
 
 def _project_face_st(face_positions):
     """Gera coordenadas ST por projeção planar da face."""
@@ -145,6 +139,7 @@ def _project_face_st(face_positions):
 
     normal = np.cross(edge_a, edge_b)
 
+    # Projeta a face no plano do eixo dominante da normal
     projection_axis = int(np.argmax(np.abs(normal)))
 
     axes = {
@@ -159,12 +154,9 @@ def _project_face_st(face_positions):
     ]
 
 
-# --------------------------------------------------
-# CARREGAMENTO DO OBJ
-# --------------------------------------------------
+# --- Leitura do OBJ ---
 
 # Layout de cada vértice enviado à GPU (15 floats):
-#
 # 0-2   posição XYZ
 # 3-5   cor difusa RGB
 # 6-8   normal XYZ
@@ -175,9 +167,11 @@ def _project_face_st(face_positions):
 # 14    indicador de uso de textura
 
 
+# Lê o OBJ e devolve (vértices, faces, buffer de 15 floats por vértice)
 def load_obj(path, textured=False, texture_materials=None):
 
     vertices = []
+    # Dados do OBJ: posições, coordenadas ST, faces e o material de cada face
     st_coordinates = []
 
     faces = []
@@ -195,7 +189,7 @@ def load_obj(path, textured=False, texture_materials=None):
             if not parts or parts[0].startswith("#"):
                 continue
 
-            # Posições dos vértices
+            # Posição do vértice
             if parts[0] == "v":
 
                 vertices.append([
@@ -204,7 +198,7 @@ def load_obj(path, textured=False, texture_materials=None):
                     float(parts[3]),
                 ])
 
-            # Coordenadas de textura
+            # Coordenada de textura
             elif parts[0] == "vt":
 
                 s = float(parts[1])
@@ -212,7 +206,7 @@ def load_obj(path, textured=False, texture_materials=None):
 
                 st_coordinates.append([s, t])
 
-            # Carregamento dos materiais
+            # Arquivo MTL com os materiais
             elif parts[0] == "mtllib":
 
                 mtl_path = os.path.join(
@@ -227,7 +221,7 @@ def load_obj(path, textured=False, texture_materials=None):
 
                 current_material = parts[1]
 
-            # Faces
+            # Face
             elif parts[0] == "f":
 
                 corners = []
@@ -236,7 +230,7 @@ def load_obj(path, textured=False, texture_materials=None):
 
                     indices = item.split("/")
 
-                    # Índice da posição
+                    # Índices do OBJ começam em 1 (negativos contam a partir do fim)
                     vertex_index = int(indices[0])
 
                     if vertex_index > 0:
@@ -244,7 +238,6 @@ def load_obj(path, textured=False, texture_materials=None):
                     else:
                         vertex_index = len(vertices) + vertex_index
 
-                    # Índice da coordenada de textura
                     st_index = None
 
                     if len(indices) > 1 and indices[1]:
@@ -281,9 +274,7 @@ def load_obj(path, textured=False, texture_materials=None):
 
                     face_materials.append(current_material)
 
-    # --------------------------------------------------
-    # PREPARAÇÃO DOS VÉRTICES
-    # --------------------------------------------------
+    # --- Montagem dos vértices ---
 
     if not faces:
         return vertices, faces, np.zeros(
@@ -291,6 +282,7 @@ def load_obj(path, textured=False, texture_materials=None):
             dtype=np.float32
         )
 
+    # Buffers finais: um item por vértice de triângulo
     positions = []
     colors = []
     normals = []
@@ -303,13 +295,11 @@ def load_obj(path, textured=False, texture_materials=None):
         face_materials
     ):
 
-        # Posições dos três vértices
         face_positions = [
             vertices[index]
             for index in face
         ]
 
-        # Propriedades do material
         kd, emissive, ks, ns = _material_properties(
             material_name,
             materials
@@ -332,7 +322,7 @@ def load_obj(path, textured=False, texture_materials=None):
                 dtype=np.float32
             )
 
-        # Verifica se o material utiliza textura
+        # Só texturiza os materiais pedidos em texture_materials
         use_texture = (
             textured
             and (
@@ -356,7 +346,6 @@ def load_obj(path, textured=False, texture_materials=None):
 
             position = vertices[indice]
 
-            # Coordenadas ST
             if st_index is not None:
                 st = st_coordinates[st_index]
 
@@ -366,6 +355,7 @@ def load_obj(path, textured=False, texture_materials=None):
             else:
                 st = [0.0, 0.0]
 
+            # Textura só é usada se houver coordenada ST (do OBJ ou projetada)
             has_texture_coordinates = (
                 st_index is not None
                 or projected_st is not None
@@ -384,9 +374,7 @@ def load_obj(path, textured=False, texture_materials=None):
                 st + [texture_enabled]
             )
 
-    # --------------------------------------------------
-    # ORGANIZAÇÃO FINAL DO BUFFER
-    # --------------------------------------------------
+    # --- Buffer final ---
 
     render_vertices = np.hstack([
         np.asarray(positions, dtype=np.float32),
@@ -401,9 +389,7 @@ def load_obj(path, textured=False, texture_materials=None):
     return vertices, faces, render_vertices
 
 
-# --------------------------------------------------
-# IDENTIFICAÇÃO DAS FONTES DE LUZ DAS VELAS
-# --------------------------------------------------
+# --- Luz das velas ---
 
 def find_emissive_anchors(render_vertices, radius=0.12):
     """Agrupa vértices emissivos próximos e retorna a posição média de cada grupo."""
@@ -411,7 +397,7 @@ def find_emissive_anchors(render_vertices, radius=0.12):
     if len(render_vertices) == 0:
         return []
 
-    # O atributo emissivo permanece na posição 9.
+    # Coluna 9 = emissivo
     points = render_vertices[
         render_vertices[:, 9] > 0.5
     ][:, :3]
@@ -419,6 +405,7 @@ def find_emissive_anchors(render_vertices, radius=0.12):
     if len(points) == 0:
         return []
 
+    # Remove pontos repetidos
     points = np.unique(
         np.round(points, 5),
         axis=0
@@ -426,10 +413,10 @@ def find_emissive_anchors(render_vertices, radius=0.12):
 
     clusters = []
 
-    # Cada grupo contém:
-    # soma das posições, quantidade e menor coordenada Y.
+    # Cada grupo: (soma das posições, quantidade, menor Y)
     for point in points:
 
+        # Junta o ponto ao grupo cujo centro está dentro do raio
         for cluster in clusters:
 
             center = cluster[0] / cluster[1]
@@ -452,6 +439,7 @@ def find_emissive_anchors(render_vertices, radius=0.12):
                 float(point[1])
             ])
 
+    # Âncora de cada vela: centro XZ do grupo e a menor altura (base do pavio)
     anchors = []
 
     for total, count, y_min in clusters:

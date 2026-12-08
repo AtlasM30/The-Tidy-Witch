@@ -6,19 +6,19 @@ class Camera:
 
     def __init__(self):
 
-        # Posição inicial da câmera
+        # Posição inicial da câmera (olhos a 1.6 m do chão)
         self.position = glm.vec3(0.0, 1.6, 2.5)
 
-        # Direção inicial
+        # Direção inicial (olhando para -Z)
         self.front = glm.vec3(0.0, 0.0, -1.0)
 
         # Vetor vertical do mundo
         self.up = glm.vec3(0.0, 1.0, 0.0)
 
-        # Velocidade
+        # Velocidade (unidades/s)
         self.speed = 3.0
 
-        # Ângulos da câmera
+        # Ângulos em graus
         self.yaw = -90.0
         self.pitch = 0.0
 
@@ -31,22 +31,22 @@ class Camera:
         # Limites internos aproximados do quarto
         self.roomBounds = (-4.1, 4.1, -3.6, 3.45)
 
-        # Caixas de colisão dos móveis
+        # Caixas dos móveis: (minX, maxX, minZ, maxZ)
         self.obstacles = []
 
-    # Registra um obstáculo
+    # Registra uma caixa de colisão (móvel)
     def addObstacle(self, minX, maxX, minZ, maxZ):
 
         self.obstacles.append(
             (minX, maxX, minZ, maxZ)
         )
 
-    # Verifica se uma posição está livre
+    # True se o jogador cabe em (x, z): dentro do quarto e fora dos móveis
     def canMoveTo(self, x, z):
 
         minX, maxX, minZ, maxZ = self.roomBounds
 
-        # Verifica os limites do quarto
+        # Limites do quarto
         if x - self.radius < minX:
             return False
 
@@ -59,7 +59,7 @@ class Camera:
         if z + self.radius > maxZ:
             return False
 
-        # Verifica colisão com os móveis
+        # Círculo do jogador contra a caixa do móvel (ponto mais próximo)
         for obsMinX, obsMaxX, obsMinZ, obsMaxZ in self.obstacles:
 
             closestX = max(obsMinX, min(x, obsMaxX))
@@ -78,7 +78,7 @@ class Camera:
 
         velocity = self.speed * deltaTime
 
-        # Direção horizontal da câmera
+        # Anda só no plano horizontal
         horizontalFront = glm.normalize(
             glm.vec3(
                 self.front.x,
@@ -110,7 +110,7 @@ class Camera:
         newX = self.position.x + movement.x
         newZ = self.position.z + movement.z
 
-        # Verifica cada eixo separadamente
+        # Um eixo por vez: permite deslizar rente a paredes e móveis
         if self.canMoveTo(newX, self.position.z):
             self.position.x = newX
 
@@ -123,13 +123,14 @@ class Camera:
         self.yaw += xoffset * self.sensitivity
         self.pitch += yoffset * self.sensitivity
 
-        # Limita a rotação vertical
+        # Evita virar de cabeça para baixo
         self.pitch = max(-89.0, min(89.0, self.pitch))
 
+        # Ângulos em radianos
         yaw = glm.radians(self.yaw)
         pitch = glm.radians(self.pitch)
 
-        # Calcula a direção da câmera
+        # Calcula a direção da câmera (coordenadas esféricas)
         direction = glm.vec3(
             glm.cos(yaw) * glm.cos(pitch),
             glm.sin(pitch),
@@ -138,7 +139,7 @@ class Camera:
 
         self.front = glm.normalize(direction)
 
-    # Retorna a matriz View
+    # Matriz view: câmera na posição, olhando para a frente
     def getViewMatrix(self):
 
         return glm.lookAt(
