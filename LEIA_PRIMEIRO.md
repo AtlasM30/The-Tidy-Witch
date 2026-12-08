@@ -58,3 +58,8 @@ A cena agora usa o **modelo de Phong por fragmento** (`shaders/fragmentShader.gl
 - Leve-o até a tábua `wall_board.obj` na parede leste, acima da cama, e pressione E para pendurar. Clicar no quadro pendurado mostra a legenda de novo.
 - `caption_hud.py`: legenda na tela (texto desenhado com Pillow). `GameState.show_caption(texto)` serve para qualquer outra legenda.
 - Texto da legenda e posição: `FRAME_CAPTION` no topo de `scene.py`; slot do quadro: `SLOTS["quadro"]` em `organization_slots.py`.
+
+## Regras da cadeira (shaders e renderizacao)
+- Todo GLSL fica em arquivos dedicados em `shaders/` (`.glsl`, `.vert` ou `.frag`); nenhum `.py` contem GLSL.
+- Tudo que o OpenGL consegue fazer e feito por ele: o texto da tela e um atlas de fontes pre-gerado (`fonts/`) desenhado como quads (`hudVertex.glsl`/`hudFragment.glsl`); a inversao vertical das texturas e feita no `vertexShader.glsl`.
+- Pillow so decodifica arquivos PNG (`model.py`, `hud_font.py`); nada e desenhado ou transformado por ele.

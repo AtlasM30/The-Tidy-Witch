@@ -42,9 +42,9 @@ class Model:
         self.textureId = None
         if texture_path is not None:
             with Image.open(texture_path) as image:
-                image = image.convert("RGB").transpose(
-                    Image.Transpose.FLIP_TOP_BOTTOM
-                )
+                # Pillow apenas decodifica o arquivo; a inversao vertical da
+                # imagem (v -> 1 - v) e feita pelo OpenGL, no vertexShader.glsl.
+                image = image.convert("RGB")
                 width, height = image.size
                 image_data = image.tobytes()
 
