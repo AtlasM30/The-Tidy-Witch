@@ -77,16 +77,16 @@ Caso a janela não seja criada, verifique o suporte do driver a OpenGL 4.6. Se h
 
 ## Controles
 
-| Controle | Ação |
-| --- | --- |
-| W, A, S, D | Movimentar a personagem |
-| Mouse | Orientar a câmera |
-| 1 | Equipar a varinha |
-| 2 | Equipar a vassoura após adquiri-la |
+| Controle             | Ação                                                                |
+| -------------------- | ------------------------------------------------------------------- |
+| W, A, S, D           | Movimentar a personagem                                             |
+| Mouse                | Orientar a câmera                                                   |
+| 1                    | Equipar a varinha                                                   |
+| 2                    | Equipar a vassoura após adquiri-la                                  |
 | E ou clique esquerdo | Interagir, pegar, organizar, coletar ou limpar, conforme o contexto |
-| Q | Soltar o objeto levitado |
-| F ou clique direito | Alternar a luz da varinha |
-| Esc | Liberar ou capturar o cursor |
+| Q                    | Soltar o objeto levitado                                            |
+| F ou clique direito  | Alternar a luz da varinha                                           |
+| Esc                  | Liberar ou capturar o cursor                                        |
 
 Na bancada de personalização, as teclas `1`, `2` e `3` alternam, respectivamente, cabo, cerdas e laço entre as opções desbloqueadas. Pressione `E` ou `Esc` para sair desse modo.
 
@@ -101,30 +101,30 @@ Na bancada de personalização, as teclas `1`, `2` e `3` alternam, respectivamen
 
 ### Objetos e destinos
 
-| Categoria | Quantidade | Destino |
-| --- | ---: | --- |
-| Livros | 3 | Estante |
-| Poções | 3 | Bancada de alquimia |
-| Pergaminhos | 2 | Escrivaninha |
-| Cristais | 2 | Cesto |
-| Quadro | 1 | Suporte na parede acima da cama |
-| **Total** | **11** | |
+| Categoria   | Quantidade | Destino                         |
+| ----------- | ---------: | ------------------------------- |
+| Livros      |          3 | Estante                         |
+| Poções      |          3 | Bancada de alquimia             |
+| Pergaminhos |          2 | Escrivaninha                    |
+| Cristais    |          2 | Cesto                           |
+| Quadro      |          1 | Suporte na parede acima da cama |
+| **Total**   |     **11** |                                 |
 
 Além dos objetos organizáveis, existem nove acessórios para personalização. O progresso da organização e da coleta aparece no HUD; o título da janela também acompanha a limpeza.
 
 ## Tecnologias utilizadas
 
-| Tecnologia | Finalidade |
-| --- | --- |
-| Python | Linguagem principal e lógica do jogo |
-| PyOpenGL | Acesso às funções do OpenGL |
-| PyOpenGL-accelerate | Aceleração de operações do PyOpenGL |
-| GLFW | Criação da janela, contexto gráfico e entradas |
-| PyGLM | Vetores, matrizes e transformações geométricas |
-| NumPy | Preparação dos dados geométricos |
-| Pillow | Leitura e decodificação das imagens utilizadas como texturas |
-| GLSL | Programação dos shaders |
-| OBJ / MTL | Armazenamento dos modelos e materiais |
+| Tecnologia          | Finalidade                                                   |
+| ------------------- | ------------------------------------------------------------ |
+| Python              | Linguagem principal e lógica do jogo                         |
+| PyOpenGL            | Acesso às funções do OpenGL                                  |
+| PyOpenGL-accelerate | Aceleração de operações do PyOpenGL                          |
+| GLFW                | Criação da janela, contexto gráfico e entradas               |
+| PyGLM               | Vetores, matrizes e transformações geométricas               |
+| NumPy               | Preparação dos dados geométricos                             |
+| Pillow              | Leitura e decodificação das imagens utilizadas como texturas |
+| GLSL                | Programação dos shaders                                      |
+| OBJ / MTL           | Armazenamento dos modelos e materiais                        |
 
 ## Implementação gráfica
 
@@ -180,27 +180,27 @@ The-Tidy-Witch/
 └── README.md
 ```
 
-| Arquivo ou pasta | Responsabilidade |
-| --- | --- |
-| `main.py` | Inicialização, entradas, atualização e laço de renderização |
-| `scene.py` | Montagem do cenário, modelos, manchas e itens escondidos |
-| `camera.py` | Câmera, movimentação e colisões |
-| `model.py` | Recursos gráficos, texturas, transformações e desenho dos modelos |
-| `model_loader.py` | Leitura e processamento de OBJ/MTL |
-| `lighting.py` | Fontes de luz e envio dos parâmetros de iluminação |
-| `interaction.py` | Seleção de objetos e testes de interseção |
-| `game_state.py` | Estado do jogo, ferramentas, levitação e progresso |
-| `cleaning.py` | Limpeza das manchas e descoberta dos itens |
-| `organization_slots.py` | Posições de encaixe dos objetos |
-| `broom_customization.py` | Personalização e desbloqueio de acessórios |
-| `broom_hud.py` / `wand_hud.py` | Representação e animação das ferramentas equipadas |
-| `caption_hud.py` | Legendas e contadores na tela |
-| `crosshair_hud.py` | Renderização da mira central |
-| `hud_font.py` | Carregamento do atlas e informações dos caracteres |
-| `shader_utils.py` | Leitura, compilação e ligação dos shaders |
-| `models/` | Modelos OBJ, materiais MTL e imagens de textura |
-| `fonts/` | Atlas de caracteres e métricas da fonte |
-| `shaders/` | Código GLSL do cenário, HUD e efeitos |
+| Arquivo ou pasta               | Responsabilidade                                                  |
+| ------------------------------ | ----------------------------------------------------------------- |
+| `main.py`                      | Inicialização, entradas, atualização e laço de renderização       |
+| `scene.py`                     | Montagem do cenário, modelos, manchas e itens escondidos          |
+| `camera.py`                    | Câmera, movimentação e colisões                                   |
+| `model.py`                     | Recursos gráficos, texturas, transformações e desenho dos modelos |
+| `model_loader.py`              | Leitura e processamento de OBJ/MTL                                |
+| `lighting.py`                  | Fontes de luz e envio dos parâmetros de iluminação                |
+| `interaction.py`               | Seleção de objetos e testes de interseção                         |
+| `game_state.py`                | Estado do jogo, ferramentas, levitação e progresso                |
+| `cleaning.py`                  | Limpeza das manchas e descoberta dos itens                        |
+| `organization_slots.py`        | Posições de encaixe dos objetos                                   |
+| `broom_customization.py`       | Personalização e desbloqueio de acessórios                        |
+| `broom_hud.py` / `wand_hud.py` | Representação e animação das ferramentas equipadas                |
+| `caption_hud.py`               | Legendas e contadores na tela                                     |
+| `crosshair_hud.py`             | Renderização da mira central                                      |
+| `hud_font.py`                  | Carregamento do atlas e informações dos caracteres                |
+| `shader_utils.py`              | Leitura, compilação e ligação dos shaders                         |
+| `models/`                      | Modelos OBJ, materiais MTL e imagens de textura                   |
+| `fonts/`                       | Atlas de caracteres e métricas da fonte                           |
+| `shaders/`                     | Código GLSL do cenário, HUD e efeitos                             |
 
 ## Contexto acadêmico
 
@@ -211,5 +211,3 @@ O projeto integra conteúdos da disciplina de Computação Gráfica, incluindo t
 **Disciplina:** Computação Gráfica  
 **Professor:** Rafael Ivo  
 **Equipe:** Arthur Araújo, José Charles e José Matheus.
-
-O atlas de caracteres utiliza a fonte DejaVu Sans Bold, conforme as informações registradas em `fonts/README.txt`.
